@@ -20,7 +20,7 @@ from pydantic import BaseModel, Field
 from typing import Optional
 import traceback
 
-from data.tabla_loader_ennys2 import cargar_tabla_ennys2 as cargar_tabla_alimentos
+from data.tabla_loader_ennys2 import cargar_tabla
 from data.sepa_client import obtener_precios_sepa, aplicar_precios, _precios_referencia, PROVINCIAS, sepa_cache
 from data.who_requirements import WHO_REQUIREMENTS, WHO_GROUPS_UI
 from engine.optimizer import optimizar_dieta, FiltrosDieta
@@ -49,9 +49,9 @@ app.add_middleware(
 )
 
 # ─── Cargar tabla una sola vez al iniciar (costoso, no repetir por request) ───
-RUTA_EXCEL = Path(__file__).parent.parent / "data" / "tabla_composicion_alimentos.xlsx"
-print("Cargando tabla nutricional...")
 RUTA_EXCEL = Path(__file__).parent.parent / "data" / "ennys2_tabla.xlsx"
+print("Cargando tabla nutricional...")
+DF_BASE = cargar_tabla(RUTA_EXCEL)
 print("✓ Tabla lista")
 
 
