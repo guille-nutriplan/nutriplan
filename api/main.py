@@ -49,9 +49,9 @@ app.add_middleware(
 )
 
 # ─── Cargar tabla una sola vez al iniciar (costoso, no repetir por request) ───
-RUTA_EXCEL = Path(__file__).parent.parent / "data" / "tabla_composicion_alimentos.xlsx"
-print("Cargando tabla nutricional...")
 RUTA_EXCEL = Path(__file__).parent.parent / "data" / "ennys2_tabla.xlsx"
+print("Cargando tabla nutricional...")
+DF_BASE = cargar_tabla(RUTA_EXCEL)
 print("✓ Tabla lista")
 
 
