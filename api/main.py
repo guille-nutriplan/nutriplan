@@ -53,7 +53,11 @@ RUTA_EXCEL = Path(__file__).parent.parent / "data" / "ennys2_tabla.xlsx"
 print("Cargando tabla nutricional...")
 DF_BASE = cargar_tabla(RUTA_EXCEL)
 print("✓ Tabla lista")
-
+# Alimentos que se cuentan en unidades (ej. huevo): nombre -> gramos por unidad
+_PESO_UNIDAD = {}
+if 'PESO_UNIDAD_G' in DF_BASE.columns:
+    _PESO_UNIDAD = (DF_BASE.dropna(subset=['PESO_UNIDAD_G'])
+                    .set_index('NOMBRE_COMPLETO')['PESO_UNIDAD_G'].to_dict())
 
 # ─── Modelos de entrada / salida ──────────────────────────────────────────────
 
@@ -86,6 +90,8 @@ class AlimentoItem(BaseModel):
     aporte_pr:  float
     aporte_gr:  float
     aporte_hc:  float
+    unidades:      Optional[float] = None   # ej. 2.0 huevos
+    peso_unidad_g: Optional[float] = None   # ej. 65.0 (g por huevo, estimado)
 
 
 class AportesNutricionales(BaseModel):
@@ -274,10 +280,13 @@ def calcular_plan(body: PlanRequest):
             fuente_precios="error",
         )
 
-    # Serializar alimentos
+        # Serializar alimentos
     alimentos_out = []
     for _, row in resultado.alimentos.iterrows():
+        _pu = _PESO_UNIDAD.get(row["NOMBRE_COMPLETO"])
         alimentos_out.append(AlimentoItem(
+            unidades=round(row["GRAMOS"] / _pu, 1) if _pu else None,
+            peso_unidad_g=_pu,
             nombre=row["NOMBRE_COMPLETO"],
             grupo=row["GRUPO"],
             gramos=round(row["GRAMOS"], 1),
@@ -534,6 +543,7 @@ def get_alimentos(q: str = ""):
                 "nombre_completo": row["NOMBRE_COMPLETO"],
                 "grupo":           row["GRUPO"],
                 "cal_100g":        round(row["CAL"], 1) if not _pd.isna(row["CAL"]) else 0,
+                "peso_unidad_g":   _PESO_UNIDAD.get(row["NOMBRE_COMPLETO"]),
             }
             for _, row in df.head(80).iterrows()
         ]

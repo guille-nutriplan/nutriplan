@@ -61,6 +61,7 @@ GRUPO_DIRECTO = {
     "Pescados_mariscos": "Pescados", "Aceites": "Aceites",
     "Frutas_secas_semillas": "FrutosSecos",
     "Azucares_mermeladas_dulces": "Azucares",
+    "Golosinas_chocolates": "Azucares",
     "Leche_postres_de_leche": "Lacteos", "Yogures": "Lacteos", "Quesos": "Lacteos",
 }
 
@@ -154,9 +155,8 @@ DISPONIBLES = {
     "calamar, crudo":             ("Calamar", "crudo", "Calamar"),
     "mejillón, crudo":            ("Mejillón", "crudo", "Mejillón"),
     # ── Huevos ───────────────────────────────────────────────────────────────
-    "huevo de gallina, entero, crudo": ("Huevo de gallina", "entero, crudo", "Huevo de gallina (entero)"),
-    "huevo de gallina, clara, cruda":  ("Huevo clara", "cruda", "Huevo de gallina (clara)"),
-    "huevo de gallina, yema, cruda":   ("Huevo yema", "cruda", "Huevo de gallina (yema)"),
+    "huevo de gallina, entero, crudo": ("Huevo de gallina", "entero, crudo", "Huevo"),
+    # clara y yema: NO disponibles (nadie las pesa por separado); sus valores siguen en la tabla
     # ── Lácteos ──────────────────────────────────────────────────────────────
     "leche entera fluida, con vitaminas a y d": ("Leche entera fluida", "con vitaminas A y D", "Leche entera (vitaminas A y D)"),
     "leche parcialmente descremada fluida, fortificada con vitaminas a y d":
@@ -191,6 +191,15 @@ DISPONIBLES = {
     "aceite de canola":           ("Aceite de canola", "", None),
     "aceite comestible mezcla":   ("Aceite mezcla", "", "Aceite comestible mezcla"),
     # ── Azúcares y dulces ────────────────────────────────────────────────────
+    # ── Chocolates y cacao (topes por porción en LIMITES_INDIVIDUALES: 'chocolate' y 'cacao') ──
+    "chocolate amargo":                ("Chocolate amargo", "", None),
+    "chocolate 60% cacao o más":       ("Chocolate amargo 60% cacao", "", None),
+    "chocolatín / chocolate con leche": ("Chocolate con leche", "", None),
+    "chocolate blanco":                ("Chocolate blanco", "", None),
+    "chocolate con almendras":         ("Chocolate con almendras", "", None),
+    "chocolate con maní":              ("Chocolate con maní", "", None),
+    "cacao amargo*":                   ("Cacao amargo", "", None),
+    "cacao en polvo sin fortificar*":  ("Cacao en polvo", "", None),
     "azúcar blanca molida":       ("Azucar", "", "Azúcar blanca"),
     "miel":                       ("Miel de Abeja", "", "Miel"),
     "dulce de leche":             ("Dulce de leche", "", None),
@@ -230,6 +239,9 @@ FRUTAS_DENY = re.compile(r"enlatad|abrillantad|puré|coco rallado|orejón|pasa|d
 
 COCCION = re.compile(r"hervid|cocid|rehogad|horno|parrilla|frit|plancha|saltead|"
                      r"vapor|microondas|grillad|estofad|braseado", re.I)
+
+# Peso de una unidad (g) para alimentos que la gente cuenta en unidades. (estimado: huevo mediano)
+PESO_UNIDAD_G = {"huevo de gallina, entero, crudo": 65.0}
 
 LIMITE_TIPOS = None  # (los límites individuales siguen en data/tabla_loader.LIMITES_INDIVIDUALES)
 
@@ -317,6 +329,9 @@ def cargar_tabla_ennys2(ruta_xlsx: str | Path) -> pd.DataFrame:
             "GRUPO": grupo, "HOJA": "SARA2", "GRUPO_SARA2": r["grupo"],
             "NOMBRE_SARA2": nombre, "NOMBRE_COMPLETO": display,
             "DISPONIBLE": disp,
+            "PESO_UNIDAD_G": PESO_UNIDAD_G.get(nombre.lower().strip(), float("nan")),
+            # Disponible para buscar/analizar, pero no para que el optimizador lo elija
+            "SOLO_ANALISIS": bool(disp and str(r["grupo"]) == "Golosinas_chocolates"),
         }
         for col_src, col_dst in MAPA.items():
             v = pd.to_numeric(r.get(col_src), errors="coerce")
