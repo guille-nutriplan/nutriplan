@@ -19,6 +19,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from typing import Optional
 import traceback
+import unicodedata
 
 from data.tabla_loader_ennys2 import cargar_tabla
 from data.sepa_client import obtener_precios_sepa, aplicar_precios, _precios_referencia, PROVINCIAS, sepa_cache
@@ -58,6 +59,11 @@ _PESO_UNIDAD = {}
 if 'PESO_UNIDAD_G' in DF_BASE.columns:
     _PESO_UNIDAD = (DF_BASE.dropna(subset=['PESO_UNIDAD_G'])
                     .set_index('NOMBRE_COMPLETO')['PESO_UNIDAD_G'].to_dict())
+
+def _norm_busqueda(s) -> str:
+    """Minúsculas y sin tildes, para que 'jamon' encuentre 'Jamón'."""
+    return "".join(c for c in unicodedata.normalize("NFD", str(s).lower())
+                   if unicodedata.category(c) != "Mn")
 
 # ─── Modelos de entrada / salida ──────────────────────────────────────────────
 
@@ -529,12 +535,14 @@ import pandas as _pd
 def get_alimentos(q: str = ""):
     """
     Lista de alimentos disponibles para el analizador inverso.
-    Filtra por nombre si se pasa el parámetro q.
+    Filtra por nombre si se pasa el parámetro q (sin distinguir tildes).
     """
     df = DF_BASE[DF_BASE['DISPONIBLE'] == True].copy()
     if q and len(q) >= 2:
-        mask = df['NOMBRE_COMPLETO'].str.lower().str.contains(
-            q.lower(), na=False)
+        nombres = df['NOMBRE_COMPLETO'].map(_norm_busqueda)
+        mask = True
+        for palabra in _norm_busqueda(q).split():
+            mask = mask & nombres.str.contains(palabra, na=False, regex=False)
         df = df[mask]
     return {
         "alimentos": [
